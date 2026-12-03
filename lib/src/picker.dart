@@ -47,13 +47,14 @@ class XPromoPicker {
     bool includeInstalled = false,
     String? lang,
     Map<String, PromoStats> stats = const {},
+    bool Function(PromoApp app)? isAvailable,
   }) {
     final c = country?.toUpperCase();
     bool countryOk(PromoApp a) => a.countries.isEmpty || (c != null && a.countries.map((e) => e.toUpperCase()).contains(c));
     final list = feed.apps.where((a) {
       if (a.id == selfPackage || hidden.contains(a.id)) return false;
       if (installed.contains(a.id)) return includeInstalled;
-      return a.enabled && a.supports(lang) && countryOk(a);
+      return a.enabled && (isAvailable?.call(a) ?? true) && a.supports(lang) && countryOk(a);
     }).toList();
     list.sort((a, b) {
       final i = (installed.contains(a.id) ? 1 : 0).compareTo(installed.contains(b.id) ? 1 : 0);
@@ -97,4 +98,14 @@ class XPromoPicker {
 
   static String webUri(String target, String selfPackage, String placement) =>
       'https://play.google.com/store/apps/details?id=$target&referrer=${playReferrer(selfPackage, placement)}';
+
+  /// Campaign token cho App Store Connect (App Analytics → Campaigns), tối đa 40 ký tự. Giống xpromo-ios.
+  static String campaignToken(String selfPackage, String placement) {
+    final short = selfPackage.split('.').last;
+    final t = 'xp_${short}_$placement';
+    return t.length > 40 ? t.substring(0, 40) : t;
+  }
+
+  static String appStoreUri(String appStoreId, String selfPackage, String placement) =>
+      'https://apps.apple.com/app/id$appStoreId?ct=${Uri.encodeQueryComponent(campaignToken(selfPackage, placement))}';
 }

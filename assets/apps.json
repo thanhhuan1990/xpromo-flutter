@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "2026.11.27.1",
+  "version": "2026.12.01.1",
   "developer": "HuanHuynh",
   "apps": [
     {
@@ -183,7 +183,11 @@
       },
       "languages": [
         "vi"
-      ]
+      ],
+      "ios": {
+        "bundleId": "com.huanhuynh.labanphongthuy",
+        "appStoreId": "1601796392"
+      }
     },
     {
       "id": "com.huanhuynh.spin_the_wheel",
@@ -220,7 +224,11 @@
         "fr",
         "zh",
         "ja"
-      ]
+      ],
+      "ios": {
+        "bundleId": "com.huanhuynh.spinthewheel",
+        "appStoreId": "1602011716"
+      }
     },
     {
       "id": "com.huanhuynh.cyclecare",
@@ -564,7 +572,11 @@
         "vi",
         "en",
         "zh"
-      ]
+      ],
+      "ios": {
+        "bundleId": "com.huanhuynh.lanternpuzzle",
+        "appStoreId": "6841042823"
+      }
     },
     {
       "id": "com.huanhuynh.tudien",

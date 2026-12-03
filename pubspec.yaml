@@ -1,6 +1,6 @@
 name: xpromo
-description: Quảng bá chéo các app của HuanHuynh cho Flutter (Android). Đọc cùng apps.json với xpromo-android.
-version: 1.0.11
+description: Quảng bá chéo các app của HuanHuynh cho Flutter (Android, iOS). Đọc cùng apps.json với xpromo-android.
+version: 1.1.0
 publish_to: none
 repository: https://github.com/thanhhuan1990/xpromo-flutter
 
@@ -21,6 +21,8 @@ flutter:
     platforms:
       android:
         package: com.huanhuynh.xpromo.flutter
+        pluginClass: XPromoPlugin
+      ios:
         pluginClass: XPromoPlugin
   assets:
     - assets/apps.json

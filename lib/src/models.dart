@@ -13,9 +13,10 @@ class PromoApp {
     this.priority = 0,
     this.enabled = true,
     this.languages = const [],
+    this.ios,
   });
 
-  /// Package name trên Google Play.
+  /// Package name trên Google Play (khoá chung giữa Android và iOS).
   final String id;
   final String name;
   final String tagline;
@@ -38,7 +39,34 @@ class PromoApp {
   /// một trong các ngôn ngữ này. Rỗng = phù hợp mọi ngôn ngữ.
   final List<String> languages;
 
+  /// Thông tin riêng cho iOS (trường `ios` trong apps.json), có thể null.
+  final PromoIOS? ios;
+
   bool supports(String? lang) => lang == null || languages.isEmpty || languages.contains(lang);
+
+  /// Bundle ID trên App Store: `ios.bundleId` → bảng `knownBundleIds` → `id` (đổi ký tự lạ thành `-`).
+  String get iosBundleId {
+    final b = ios?.bundleId;
+    if (b != null && b.isNotEmpty) return b;
+    return knownBundleIds[id] ?? sanitizeIosId(id);
+  }
+
+  /// URL scheme của app trên iOS (để biết đã cài & mở app). Mặc định = bundle ID.
+  String get iosScheme {
+    final s = ios?.scheme;
+    if (s != null && s.isNotEmpty) return s;
+    return sanitizeIosId(iosBundleId);
+  }
+
+  /// Bản iOS có bundle ID khác package Android (feed có thể ghi đè bằng `ios.bundleId`). Giống xpromo-ios.
+  static const Map<String, String> knownBundleIds = {
+    'com.huanhuynh.spin_the_wheel': 'com.huanhuynh.spinthewheel',
+    'com.huanhuynh.lanternqueens': 'com.huanhuynh.lanternpuzzle',
+    'com.huanhuynh.la_ban_phong_thuy': 'com.huanhuynh.labanphongthuy',
+  };
+
+  /// Bundle ID / URL scheme chỉ có chữ, số, `.`, `-` → ký tự khác (vd `_`) đổi thành `-`.
+  static String sanitizeIosId(String s) => s.replaceAll(RegExp(r'[^A-Za-z0-9.\-]'), '-');
 
   factory PromoApp.fromJson(Map<String, dynamic> json) => PromoApp(
         id: json['id'] as String,
@@ -51,10 +79,36 @@ class PromoApp {
         priority: (json['priority'] as num?)?.toInt() ?? 0,
         enabled: (json['enabled'] as bool?) ?? true,
         languages: _strings(json['languages']),
+        ios: PromoIOS.fromJson(json['ios']),
       );
 
   static List<String> _strings(Object? value) =>
       value is List ? value.whereType<String>().toList() : const <String>[];
+}
+
+/// Thông tin riêng cho iOS của một app (trường `ios` trong apps.json, tất cả tuỳ chọn). Bản Android bỏ qua.
+class PromoIOS {
+  const PromoIOS({this.bundleId, this.appStoreId, this.scheme, this.enabled});
+
+  final String? bundleId;
+
+  /// Mã số app trên App Store (dãy số trong link apps.apple.com/app/id…). Thiếu thì tự tra theo bundle ID.
+  final String? appStoreId;
+  final String? scheme;
+
+  /// false = không quảng bá trên iOS.
+  final bool? enabled;
+
+  static PromoIOS? fromJson(Object? json) {
+    if (json is! Map) return null;
+    String? str(Object? v) => v is String ? v : (v is num ? v.toString() : null);
+    return PromoIOS(
+      bundleId: str(json['bundleId']),
+      appStoreId: str(json['appStoreId']),
+      scheme: str(json['scheme']),
+      enabled: json['enabled'] is bool ? json['enabled'] as bool : null,
+    );
+  }
 }
 
 /// Số lần một app đã được hiện / được bấm trên máy này.

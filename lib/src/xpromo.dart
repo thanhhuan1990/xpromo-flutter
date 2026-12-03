@@ -56,7 +56,9 @@ class XPromoConfig {
 }
 
 /// Quảng bá chéo: tải danh sách app (cache 24 giờ, dự phòng asset trong package), lọc app đã cài,
-/// giới hạn tần suất thẻ gợi ý, mở Google Play kèm UTM. Chỉ hoạt động trên Android.
+/// giới hạn tần suất thẻ gợi ý, mở Google Play kèm UTM (Android) hoặc App Store kèm campaign token (iOS).
+/// iOS: chỉ gợi ý app có bản iOS (mã App Store ghi trong `ios.appStoreId` hoặc tự tra theo bundle ID qua
+/// iTunes Lookup); biết app đã cài qua URL scheme – app nguồn khai báo `LSApplicationQueriesSchemes`.
 class XPromo {
   XPromo._(this.config, this._prefs, PromoFeed initial) : feed = ValueNotifier<PromoFeed>(initial);
 
@@ -73,10 +75,13 @@ class XPromo {
   static const String _kViews = 'views_';
   static const String _kViewAt = 'viewat_';
   static const String _kClicks = 'clicks_';
+  static const String _kStore = 'store_';
+
+  static bool get _isIOS => !kIsWeb && Platform.isIOS;
 
   static XPromo? _instance;
 
-  /// Null nếu chưa init hoặc không phải Android.
+  /// Null nếu chưa init hoặc không phải Android / iOS.
   static XPromo? get instance => _instance;
 
   final XPromoConfig config;
@@ -100,11 +105,11 @@ class XPromo {
     return b.version.compareTo(a.version) > 0 ? b : a;
   }
 
-  /// Gọi một lần sau `WidgetsFlutterBinding.ensureInitialized()`. Không ném lỗi; trả null ngoài Android.
+  /// Gọi một lần sau `WidgetsFlutterBinding.ensureInitialized()`. Không ném lỗi; trả null ngoài Android / iOS.
   static Future<XPromo?> init(XPromoConfig config) async {
     if (_instance != null) return _instance;
-    if (kIsWeb || !Platform.isAndroid) {
-      if (kDebugMode) debugPrint('XPromo: chỉ hỗ trợ Android');
+    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) {
+      if (kDebugMode) debugPrint('XPromo: chỉ hỗ trợ Android và iOS');
       return null;
     }
     try {
@@ -120,6 +125,7 @@ class XPromo {
       _instance = XPromo._(config, prefs, initial ?? const PromoFeed());
       final x = _instance!;
       WidgetsBinding.instance.addObserver(_ResumeObserver(x.refreshInstalled));
+      if (_isIOS) unawaited(x._resolveStoreIds());
       if (kDebugMode) debugPrint('XPromo: init ok, ${_instance!.feed.value.apps.length} app trong feed');
       return _instance;
     } catch (e) {
@@ -197,6 +203,71 @@ class XPromo {
     _put(_kFetchedAt, _now);
     _installedCache = null;
     feed.value = _newest(parsed, _bundled) ?? parsed;
+    if (_isIOS) unawaited(_resolveStoreIds());
+  }
+
+  // ------------------------------------------------------------------ App Store (iOS)
+
+  bool _lookupRunning = false;
+
+  /// Mã App Store của app (ghi sẵn trong feed hoặc đã tra được), null = chưa có bản iOS ở quốc gia này.
+  String? appStoreId(PromoApp app) {
+    final fixed = app.ios?.appStoreId;
+    if (fixed != null && fixed.isNotEmpty) return fixed;
+    final v = _prefs['$_kStore${app.id}'];
+    if (v is! String) return null;
+    final id = v.split('|').first;
+    return id.isEmpty ? null : id;
+  }
+
+  bool _availableOnIOS(PromoApp app) => app.ios?.enabled != false && appStoreId(app) != null;
+
+  /// Tra mã App Store theo bundle ID qua iTunes Lookup (theo quốc gia của máy). Kết quả lưu 3 ngày; app chưa có
+  /// trên App Store lưu 1 ngày rồi tra lại – app mới phát hành tự xuất hiện, không cần sửa feed. Giống xpromo-ios.
+  Future<void> _resolveStoreIds() async {
+    if (_lookupRunning) return;
+    _lookupRunning = true;
+    var changed = false;
+    try {
+      final country = PlatformDispatcher.instance.locale.countryCode?.toLowerCase();
+      for (final app in feed.value.apps) {
+        if (app.id == config.selfPackage || app.ios?.enabled == false) continue;
+        if ((app.ios?.appStoreId ?? '').isNotEmpty) continue;
+        final key = '$_kStore${app.id}';
+        final cached = _prefs[key];
+        if (cached is String) {
+          final parts = cached.split('|');
+          final at = parts.length == 2 ? int.tryParse(parts[1]) : null;
+          final ttl = (parts.first.isEmpty ? 1 : 3) * _dayMs;
+          if (at != null && _now - at < ttl) continue;
+        }
+        final q = 'bundleId=${Uri.encodeQueryComponent(app.iosBundleId)}'
+            '${country == null || country.isEmpty ? '' : '&country=$country'}';
+        final raw = await _httpGet('https://itunes.apple.com/lookup?$q');
+        if (raw == null) continue; // lỗi mạng: thử lại lần sau
+        final found = _parseLookup(raw);
+        final before = appStoreId(app);
+        _put(key, '${found ?? ''}|$_now');
+        if (before != found) changed = true;
+      }
+    } catch (_) {
+    } finally {
+      _lookupRunning = false;
+    }
+    if (changed) refreshInstalled();
+  }
+
+  static String? _parseLookup(String raw) {
+    try {
+      final obj = jsonDecode(raw);
+      if (obj is! Map) return null;
+      final results = obj['results'];
+      if (results is! List || results.isEmpty || results.first is! Map) return null;
+      final id = (results.first as Map)['trackId'];
+      return id is num ? id.toInt().toString() : (id is String && id.isNotEmpty ? id : null);
+    } catch (_) {
+      return null;
+    }
   }
 
   static Future<String?> _httpGet(String url) async {
@@ -217,8 +288,13 @@ class XPromo {
     final cached = _installedCache;
     if (cached != null) return cached;
     try {
-      final ids = feed.value.apps.map((e) => e.id).toList();
-      final result = await _channel.invokeListMethod<String>('installed', {'ids': ids}) ?? const <String>[];
+      final apps = feed.value.apps;
+      final ids = apps.map((e) => e.id).toList();
+      final result = await _channel.invokeListMethod<String>('installed', {
+            'ids': ids,
+            if (_isIOS) 'schemes': {for (final a in apps) a.id: a.iosScheme},
+          }) ??
+          const <String>[];
       return _installedCache = result.toSet();
     } catch (_) {
       return const <String>{};
@@ -263,6 +339,7 @@ class XPromo {
       includeInstalled: includeInstalled,
       lang: lang ?? currentLang(),
       stats: _stats(),
+      isAvailable: _isIOS ? _availableOnIOS : null,
     );
     if (kDebugMode) {
       final enabledApps = feed.value.apps.where((a) => a.enabled).map((a) => a.id).toList();
@@ -318,12 +395,12 @@ class XPromo {
     _log('xpromo_dismiss', app, placement);
   }
 
-  /// App đã cài → mở app; chưa cài → mở trang Google Play (kèm UTM).
+  /// App đã cài → mở app; chưa cài → mở trang Google Play kèm UTM (Android) / App Store kèm campaign token (iOS).
   Future<void> open(PromoApp app, String placement) async {
     _put('$_kClicks${app.id}', _int('$_kClicks${app.id}') + 1);
     if ((await _installed()).contains(app.id)) {
       try {
-        final ok = await _channel.invokeMethod<bool>('launch', {'id': app.id}) ?? false;
+        final ok = await _channel.invokeMethod<bool>('launch', {'id': app.id, 'scheme': app.iosScheme}) ?? false;
         if (ok) {
           _log('xpromo_open_app', app, placement);
           return;
@@ -331,6 +408,14 @@ class XPromo {
       } catch (_) {}
     }
     _log('xpromo_click', app, placement);
+    if (_isIOS) {
+      final storeId = appStoreId(app);
+      if (storeId == null) return;
+      try {
+        await _channel.invokeMethod<bool>('open', {'web': XPromoPicker.appStoreUri(storeId, config.selfPackage, placement)});
+      } catch (_) {}
+      return;
+    }
     try {
       await _channel.invokeMethod<bool>('open', {
         'market': XPromoPicker.marketUri(app.id, config.selfPackage, placement),
