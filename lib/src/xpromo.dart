@@ -220,7 +220,9 @@ class XPromo {
     return id.isEmpty ? null : id;
   }
 
-  bool _availableOnIOS(PromoApp app) => app.ios?.enabled != false && appStoreId(app) != null;
+  bool _availableOnIOS(PromoApp app) => appStoreId(app) != null;
+
+  static XPromoPlatform get _platform => _isIOS ? XPromoPlatform.ios : XPromoPlatform.android;
 
   /// Tra mã App Store theo bundle ID qua iTunes Lookup (theo quốc gia của máy). Kết quả lưu 3 ngày; app chưa có
   /// trên App Store lưu 1 ngày rồi tra lại – app mới phát hành tự xuất hiện, không cần sửa feed. Giống xpromo-ios.
@@ -231,7 +233,7 @@ class XPromo {
     try {
       final country = PlatformDispatcher.instance.locale.countryCode?.toLowerCase();
       for (final app in feed.value.apps) {
-        if (app.id == config.selfPackage || app.ios?.enabled == false) continue;
+        if (app.id == config.selfPackage || !app.enabledOn(XPromoPlatform.ios)) continue;
         if ((app.ios?.appStoreId ?? '').isNotEmpty) continue;
         final key = '$_kStore${app.id}';
         final cached = _prefs[key];
@@ -340,9 +342,10 @@ class XPromo {
       lang: lang ?? currentLang(),
       stats: _stats(),
       isAvailable: _isIOS ? _availableOnIOS : null,
+      platform: _platform,
     );
     if (kDebugMode) {
-      final enabledApps = feed.value.apps.where((a) => a.enabled).map((a) => a.id).toList();
+      final enabledApps = feed.value.apps.where((a) => a.enabledOn(_platform)).map((a) => a.id).toList();
       debugPrint('XPromo: feed ${feed.value.version} – bật ${enabledApps.length} app $enabledApps; '
           'đã cài $installed; đã ẩn $hidden; còn gợi ý ${list.length}: ${list.map((a) => a.id).toList()}');
     }

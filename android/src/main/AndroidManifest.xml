@@ -34,6 +34,8 @@
         <package android:name="com.huanhuynh.cubesolver" />
         <package android:name="com.huanhuynh.lanternqueens" />
         <package android:name="com.huanhuynh.tudien" />
+        <package android:name="com.huanhuynh.tudientrung" />
+        <package android:name="com.huanhuynh.danhbai" />
     </queries>
 
     <application>

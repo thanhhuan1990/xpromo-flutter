@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "2026.12.01.1",
+  "version": "2026.12.13.1",
   "developer": "HuanHuynh",
   "apps": [
     {
@@ -32,7 +32,10 @@
       },
       "languages": [
         "vi"
-      ]
+      ],
+      "ios": {
+        "enabled": false
+      }
     },
     {
       "id": "com.huanhuynh.tuvi",
@@ -62,7 +65,11 @@
       },
       "languages": [
         "vi"
-      ]
+      ],
+      "ios": {
+        "bundleId": "com.huanhuynh.tuvi",
+        "appStoreId": "6846132488"
+      }
     },
     {
       "id": "com.huanhuynh.sochitieu",
@@ -93,7 +100,10 @@
       },
       "languages": [
         "vi"
-      ]
+      ],
+      "ios": {
+        "enabled": false
+      }
     },
     {
       "id": "com.huanhuynh.waterreminder",
@@ -123,7 +133,10 @@
       },
       "languages": [
         "vi"
-      ]
+      ],
+      "ios": {
+        "enabled": false
+      }
     },
     {
       "id": "com.huanhuynh.numerology",
@@ -153,7 +166,11 @@
       "languages": [
         "vi",
         "en"
-      ]
+      ],
+      "ios": {
+        "bundleId": "com.huanhuynh.numerology",
+        "appStoreId": "6842219789"
+      }
     },
     {
       "id": "com.huanhuynh.la_ban_phong_thuy",
@@ -165,7 +182,7 @@
         "spiritual",
         "household"
       ],
-      "priority": 60,
+      "priority": 90,
       "enabled": true,
       "i18n": {
         "en": {
@@ -198,7 +215,7 @@
       "groups": [
         "fun"
       ],
-      "priority": 50,
+      "priority": 85,
       "enabled": true,
       "i18n": {
         "en": {
@@ -257,7 +274,10 @@
       },
       "languages": [
         "vi"
-      ]
+      ],
+      "ios": {
+        "enabled": false
+      }
     },
     {
       "id": "com.huanhuynh.freshnest",
@@ -287,7 +307,10 @@
       },
       "languages": [
         "vi"
-      ]
+      ],
+      "ios": {
+        "enabled": false
+      }
     },
     {
       "id": "com.huanhuynh.vankhan",
@@ -317,7 +340,10 @@
       },
       "languages": [
         "vi"
-      ]
+      ],
+      "ios": {
+        "enabled": false
+      }
     },
     {
       "id": "com.huanhuynh.xinxam",
@@ -347,7 +373,10 @@
       },
       "languages": [
         "vi"
-      ]
+      ],
+      "ios": {
+        "enabled": false
+      }
     },
     {
       "id": "com.huanhuynh.cotuong",
@@ -380,7 +409,10 @@
         "vi",
         "en",
         "zh"
-      ]
+      ],
+      "ios": {
+        "bundleId": "com.huanhuynh.cotuong"
+      }
     },
     {
       "id": "com.huanhuynh.covay",
@@ -393,7 +425,7 @@
         "education",
         "fun"
       ],
-      "priority": 75,
+      "priority": 90,
       "enabled": true,
       "i18n": {
         "en": {
@@ -414,7 +446,11 @@
         "en",
         "zh",
         "ja"
-      ]
+      ],
+      "ios": {
+        "bundleId": "com.huanhuynh.covay",
+        "appStoreId": "6841211647"
+      }
     },
     {
       "id": "com.huanhuynh.covua",
@@ -448,7 +484,11 @@
         "en",
         "zh",
         "ja"
-      ]
+      ],
+      "ios": {
+        "bundleId": "com.huanhuynh.covua",
+        "appStoreId": "6842893996"
+      }
     },
     {
       "id": "com.huanhuynh.cotyphu",
@@ -460,7 +500,7 @@
         "games",
         "fun"
       ],
-      "priority": 75,
+      "priority": 95,
       "enabled": true,
       "i18n": {
         "en": {
@@ -480,7 +520,11 @@
         "vi",
         "en",
         "zh"
-      ]
+      ],
+      "ios": {
+        "bundleId": "com.huanhuynh.cotyphu",
+        "appStoreId": "6841198828"
+      }
     },
     {
       "id": "com.huanhuynh.xepgach",
@@ -512,7 +556,11 @@
         "vi",
         "en",
         "zh"
-      ]
+      ],
+      "ios": {
+        "bundleId": "com.huanhuynh.xepgach",
+        "appStoreId": "6842556962"
+      }
     },
     {
       "id": "com.huanhuynh.cubesolver",
@@ -544,7 +592,10 @@
         "vi",
         "en",
         "zh"
-      ]
+      ],
+      "ios": {
+        "enabled": false
+      }
     },
     {
       "id": "com.huanhuynh.lanternqueens",
@@ -606,7 +657,10 @@
       },
       "languages": [
         "vi"
-      ]
+      ],
+      "ios": {
+        "enabled": false
+      }
     },
     {
       "id": "com.thanhhuan.beyeu",
@@ -632,7 +686,160 @@
         "id",
         "th",
         "es"
-      ]
+      ],
+      "ios": {
+        "bundleId": "com.thanhhuan.beyeu",
+        "appStoreId": "6841847603"
+      }
+    },
+    {
+      "id": "com.huanhuynh.danhbai",
+      "name": "Tiến Lên & Poker",
+      "tagline": "Tiến Lên Miền Nam, Poker Texas Hold'em offline với máy",
+      "emoji": "🃏",
+      "icon": "https://thanhhuan1990.github.io/xpromo/icons/com.huanhuynh.danhbai.png",
+      "groups": [
+        "games",
+        "fun"
+      ],
+      "priority": 85,
+      "enabled": false,
+      "i18n": {
+        "en": {
+          "name": "Tien Len & Poker",
+          "tagline": "Tien Len (Thirteen) & Texas Hold'em offline vs bots"
+        },
+        "zh": {
+          "name": "越南斗地主 & 扑克",
+          "tagline": "越南Tiến Lên与德州扑克，离线对战电脑"
+        },
+        "ja": {
+          "name": "ティエンレン & ポーカー",
+          "tagline": "ティエンレンとテキサスホールデム、オフラインでCPU対戦"
+        }
+      },
+      "languages": [
+        "vi",
+        "en",
+        "zh",
+        "th",
+        "id",
+        "es",
+        "pt"
+      ],
+      "ios": {
+        "bundleId": "com.huanhuynh.danhbai",
+        "enabled": true
+      }
+    },
+    {
+      "id": "com.huanhuynh.tudientrung",
+      "name": "Từ Điển Trung Việt",
+      "tagline": "Tra Hán tự, pinyin, Hán Việt offline – học từ HSK mỗi ngày",
+      "emoji": "🀄",
+      "icon": "https://thanhhuan1990.github.io/xpromo/icons/com.huanhuynh.tudientrung.png",
+      "groups": [
+        "education",
+        "daily"
+      ],
+      "priority": 75,
+      "enabled": true,
+      "i18n": {
+        "en": {
+          "name": "Chinese–Vietnamese Dictionary",
+          "tagline": "Hanzi, pinyin & Sino-Vietnamese offline, daily HSK words"
+        },
+        "zh": {
+          "name": "中越词典",
+          "tagline": "离线查汉字、拼音、汉越音，每天学HSK词汇"
+        },
+        "ja": {
+          "name": "中越辞典",
+          "tagline": "漢字・ピンイン・漢越音をオフラインで、毎日HSK単語"
+        }
+      },
+      "languages": [
+        "vi"
+      ],
+      "ios": {
+        "enabled": false
+      }
+    },
+    {
+      "id": "com.huanhuynh.truyencotich",
+      "name": "Truyện Cổ Tích: Bé Nghe Kể",
+      "tagline": "Giọng Mẹ, Bố, Bà kể truyện mỗi tối, tranh động từng trang",
+      "emoji": "📖",
+      "icon": "https://thanhhuan1990.github.io/xpromo/icons/com.huanhuynh.truyencotich.png",
+      "groups": [
+        "education",
+        "fun",
+        "household"
+      ],
+      "priority": 80,
+      "enabled": false,
+      "i18n": {
+        "en": {
+          "name": "Vietnamese Fairy Tales for Kids",
+          "tagline": "Bedtime stories read by Mom, Dad or Grandma"
+        },
+        "zh": {
+          "name": "越南童话：宝宝听故事",
+          "tagline": "妈妈、爸爸、奶奶的声音，每晚讲一个故事"
+        },
+        "ja": {
+          "name": "ベトナム昔話：読み聞かせ",
+          "tagline": "ママ・パパ・おばあちゃんの声で毎晩おはなし"
+        }
+      },
+      "languages": [
+        "vi"
+      ],
+      "android": {
+        "enabled": false
+      },
+      "ios": {
+        "bundleId": "com.huanhuynh.truyencotich",
+        "appStoreId": "6844797666",
+        "enabled": true
+      }
+    },
+    {
+      "id": "com.thanhhuan.iqlab",
+      "name": "IQ Lab – Đo IQ",
+      "tagline": "Bài đo IQ ước lượng thích ứng, luyện tư duy mỗi ngày",
+      "emoji": "🧠",
+      "icon": "https://thanhhuan1990.github.io/xpromo/icons/com.thanhhuan.iqlab.png",
+      "groups": [
+        "education",
+        "fun"
+      ],
+      "priority": 70,
+      "enabled": false,
+      "i18n": {
+        "en": {
+          "name": "IQ Lab – IQ Test",
+          "tagline": "Adaptive IQ estimate test, daily brain practice"
+        },
+        "zh": {
+          "name": "IQ Lab – 智商测试",
+          "tagline": "自适应智商估测，每天练习思维"
+        },
+        "ja": {
+          "name": "IQ Lab – IQテスト",
+          "tagline": "適応型IQ推定テストと毎日の脳トレ"
+        }
+      },
+      "languages": [
+        "vi"
+      ],
+      "android": {
+        "enabled": false
+      },
+      "ios": {
+        "bundleId": "com.thanhhuan.iqlab",
+        "enabled": true
+      }
     }
   ]
 }

@@ -39,6 +39,7 @@ const XPromoCard(placement: 'result_done')
 Đổi màu qua `XPromoStyle(cardColor: ..., accentColor: ...)`.
 
 ## Thay đổi
+- 1.1.1 – **Lọc theo nền tảng**: `android.enabled` / `ios.enabled` trong feed ghi đè `enabled` trên nền tảng tương ứng (`PromoApp.enabledOn`, `XPromoPicker.rank(platform: …)`). App chỉ có iOS (Truyện Cổ Tích, IQ Lab) không hiện trên Android; app chỉ có Android ghi `"ios": {"enabled": false}`. Thêm Từ Điển Trung Việt (`com.huanhuynh.tudientrung`) và Tiến Lên & Poker (`com.huanhuynh.danhbai`): `<queries>`, icon, danh sách đóng gói sẵn.
 - 1.0.11 – Thêm Đèn Lồng – Lantern Queens (`com.huanhuynh.lanternqueens`, nhóm `games` + `fun`): `<queries>`, icon, danh sách đóng gói sẵn.
 - 1.0.10 – Thêm Giải Cube 3x3 (`com.huanhuynh.cubesolver`, nhóm `games` + `education`): `<queries>`, icon, danh sách đóng gói sẵn.
 - 1.0.9 – **Sửa lỗi lọc theo ngôn ngữ máy thay vì ngôn ngữ app**: `XPromoConfig(currentLanguage: () => Get.locale?.languageCode)` cho app tự chọn ngôn ngữ (trước đây máy để tiếng Anh, app hiển thị tiếng Việt → không gợi ý app chỉ có tiếng Việt).

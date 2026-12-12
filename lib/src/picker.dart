@@ -33,7 +33,7 @@ class XPromoPicker {
 
   static bool _fatigued(PromoStats? s) => s != null && s.clicks == 0 && s.views >= fatigueViews;
 
-  /// Loại: chính app đang chạy, app user đã ẩn; app chưa cài thì loại thêm app tắt / không dành cho quốc gia này /
+  /// Loại: chính app đang chạy, app user đã ẩn; app chưa cài thì loại thêm app tắt trên [platform] / không dành cho quốc gia này /
   /// không có ngôn ngữ [lang]. App đã cài: bỏ nếu `includeInstalled = false` (mặc định); ngược lại giữ
   /// (kể cả app đang tắt) và xếp sau app chưa cài – để hiện nút "Mở".
   /// Sắp: chưa cài trước → app chưa "nhàm" → điểm nhóm → priority → tên.
@@ -48,13 +48,14 @@ class XPromoPicker {
     String? lang,
     Map<String, PromoStats> stats = const {},
     bool Function(PromoApp app)? isAvailable,
+    XPromoPlatform platform = XPromoPlatform.android,
   }) {
     final c = country?.toUpperCase();
     bool countryOk(PromoApp a) => a.countries.isEmpty || (c != null && a.countries.map((e) => e.toUpperCase()).contains(c));
     final list = feed.apps.where((a) {
       if (a.id == selfPackage || hidden.contains(a.id)) return false;
       if (installed.contains(a.id)) return includeInstalled;
-      return a.enabled && (isAvailable?.call(a) ?? true) && a.supports(lang) && countryOk(a);
+      return a.enabledOn(platform) && (isAvailable?.call(a) ?? true) && a.supports(lang) && countryOk(a);
     }).toList();
     list.sort((a, b) {
       final i = (installed.contains(a.id) ? 1 : 0).compareTo(installed.contains(b.id) ? 1 : 0);

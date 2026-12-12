@@ -14,6 +14,7 @@ class PromoApp {
     this.enabled = true,
     this.languages = const [],
     this.ios,
+    this.android,
   });
 
   /// Package name trên Google Play (khoá chung giữa Android và iOS).
@@ -41,6 +42,13 @@ class PromoApp {
 
   /// Thông tin riêng cho iOS (trường `ios` trong apps.json), có thể null.
   final PromoIOS? ios;
+
+  /// Thông tin riêng cho Android (trường `android` trong apps.json), có thể null.
+  final PromoPlatform? android;
+
+  /// Bật trên nền tảng [p]: `enabled` của nền tảng đó (`android.enabled` / `ios.enabled`) nếu có, ngược lại `enabled`.
+  /// App chỉ có iOS ghi `enabled: false` + `ios.enabled: true` + `android.enabled: false`.
+  bool enabledOn(XPromoPlatform p) => (p == XPromoPlatform.ios ? ios?.enabled : android?.enabled) ?? enabled;
 
   bool supports(String? lang) => lang == null || languages.isEmpty || languages.contains(lang);
 
@@ -80,10 +88,27 @@ class PromoApp {
         enabled: (json['enabled'] as bool?) ?? true,
         languages: _strings(json['languages']),
         ios: PromoIOS.fromJson(json['ios']),
+        android: PromoPlatform.fromJson(json['android']),
       );
 
   static List<String> _strings(Object? value) =>
       value is List ? value.whereType<String>().toList() : const <String>[];
+}
+
+/// Nền tảng đang chạy, dùng để lọc app theo `android.enabled` / `ios.enabled`.
+enum XPromoPlatform { android, ios }
+
+/// Phần riêng cho Android của một app (trường `android` trong apps.json).
+class PromoPlatform {
+  const PromoPlatform({this.enabled});
+
+  /// false = không quảng bá trên Android (vd app chỉ có iOS).
+  final bool? enabled;
+
+  static PromoPlatform? fromJson(Object? json) {
+    if (json is! Map) return null;
+    return PromoPlatform(enabled: json['enabled'] is bool ? json['enabled'] as bool : null);
+  }
 }
 
 /// Thông tin riêng cho iOS của một app (trường `ios` trong apps.json, tất cả tuỳ chọn). Bản Android bỏ qua.
@@ -96,7 +121,7 @@ class PromoIOS {
   final String? appStoreId;
   final String? scheme;
 
-  /// false = không quảng bá trên iOS.
+  /// false = không quảng bá trên iOS; true = quảng bá trên iOS kể cả khi `enabled` chung là false.
   final bool? enabled;
 
   static PromoIOS? fromJson(Object? json) {

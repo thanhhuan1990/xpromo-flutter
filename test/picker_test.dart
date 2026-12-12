@@ -55,8 +55,32 @@ void main() {
     final parsed = PromoFeed.tryParse(File('assets/apps.json').readAsStringSync())!;
     final manifest = File('android/src/main/AndroidManifest.xml').readAsStringSync();
     final declared = RegExp(r'<package android:name="([^"]+)"').allMatches(manifest).map((m) => m.group(1)).toSet();
-    final missing = parsed.apps.map((e) => e.id).where((id) => !declared.contains(id)).toList();
+    // App chỉ có iOS (android.enabled = false) không cần <package>.
+    final missing = parsed.apps.where((e) => e.android?.enabled != false).map((e) => e.id).where((id) => !declared.contains(id)).toList();
     expect(missing, isEmpty, reason: 'Thiếu <package> trong AndroidManifest.xml: $missing');
+  });
+
+  test('enabled theo nền tảng ghi đè enabled chung', () {
+    final f = PromoFeed(apps: const [
+      PromoApp(id: 'both', name: 'both', groups: ['games']),
+      PromoApp(id: 'iosOnly', name: 'iosOnly', groups: ['games'], enabled: false,
+          android: PromoPlatform(enabled: false), ios: PromoIOS(enabled: true)),
+      PromoApp(id: 'androidOnly', name: 'androidOnly', groups: ['games'], ios: PromoIOS(enabled: false)),
+    ]);
+    List<String> ids(XPromoPlatform p) =>
+        XPromoPicker.rank(f, selfPackage: 'self', hostGroups: const ['games'], platform: p).map((e) => e.id).toList();
+    expect(ids(XPromoPlatform.android), ['androidOnly', 'both']);
+    expect(ids(XPromoPlatform.ios), ['both', 'iosOnly']);
+  });
+
+  test('feed đóng gói: app chỉ có iOS không hiện trên Android', () {
+    final parsed = PromoFeed.tryParse(File('assets/apps.json').readAsStringSync())!;
+    final android = XPromoPicker.rank(parsed, selfPackage: 'self', hostGroups: const ['education'], lang: 'vi').map((e) => e.id);
+    expect(android, isNot(contains('com.huanhuynh.truyencotich')));
+    expect(android, contains('com.huanhuynh.tudientrung'));
+    final ios = XPromoPicker.rank(parsed, selfPackage: 'self', hostGroups: const ['education'], lang: 'vi', platform: XPromoPlatform.ios).map((e) => e.id);
+    expect(ios, contains('com.huanhuynh.truyencotich'));
+    expect(ios, isNot(contains('com.huanhuynh.tudientrung')));
   });
 
   test('includeInstalled giữ app đã cài (kể cả đang tắt), xếp sau', () {
