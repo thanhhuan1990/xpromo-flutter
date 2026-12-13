@@ -71,6 +71,33 @@ class XPromoPicker {
     return list;
   }
 
+  /// Mã chip "Tất cả".
+  static const String all = 'all';
+
+  /// Danh mục (chip lọc trên carousel) → các nhóm chủ đề thuộc danh mục. Một app có thể nằm ở nhiều danh mục.
+  static const List<(String, Set<String>)> categories = [
+    ('games', {'games', 'fun'}),
+    ('education', {'education'}),
+    ('spiritual', {'spiritual'}),
+    ('utilities', {'daily', 'household', 'finance'}),
+    ('health', {'health'}),
+  ];
+
+  static bool inCategory(PromoApp app, String category) {
+    if (category == all) return true;
+    for (final (key, groups) in categories) {
+      if (key == category) return app.groups.any(groups.contains);
+    }
+    return false;
+  }
+
+  /// Các danh mục có ít nhất một app trong [apps]; danh mục của app nguồn ([hostGroups]) lên đầu.
+  static List<String> categoriesOf(List<PromoApp> apps, List<String> hostGroups) {
+    final present = categories.where((c) => apps.any((a) => a.groups.any(c.$2.contains))).toList();
+    bool isHost((String, Set<String>) c) => hostGroups.any(c.$2.contains);
+    return [...present.where(isHost), ...present.where((c) => !isHost(c))].map((c) => c.$1).toList();
+  }
+
   /// Chia danh sách đã xếp hạng cho mục "Ứng dụng khác": nhóm 1 = app chung nhóm chủ đề với app nguồn
   /// (tối đa [max]) hiện sẵn; nhóm 2 = các app còn lại, hiện khi bấm "Xem thêm". Không có app chung nhóm
   /// thì nhóm 1 là [max] app đầu.

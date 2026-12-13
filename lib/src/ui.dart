@@ -74,7 +74,19 @@ class XPromoIcon extends StatelessWidget {
   }
 }
 
-/// Mục "Ứng dụng khác của chúng tôi": hiện sẵn nhóm 1 (app chung nhóm chủ đề, tối đa [max] app); khi [expandable]
+/// Kiểu hiển thị của [MoreAppsSection].
+enum XPromoLayout {
+  /// Dải thẻ cuộn ngang (mặc định từ 1.2.0) – chỉ cao một hàng, hợp với màn Cài đặt.
+  carousel,
+
+  /// Danh sách dọc kiểu cũ, có nút "Xem thêm N ứng dụng".
+  list,
+}
+
+/// Mục "Ứng dụng khác của chúng tôi". Mặc định ([XPromoLayout.carousel]): dải thẻ cuộn ngang tối đa [maxExpanded] app
+/// (app chung nhóm chủ đề lên trước) với tiêu đề + [seeAllLabel] ›, chip lọc theo danh mục, thẻ có icon, tên, mô tả 2 dòng,
+/// nút mũi tên tròn.
+/// [XPromoLayout.list]: danh sách dọc như cũ – hiện sẵn nhóm 1 (app chung nhóm chủ đề, tối đa [max] app); khi [expandable]
 /// có nút [moreLabel] ("%d" = số app) để xem thêm nhóm 2 (nhóm liên quan / nhóm khác / đã cài), tổng tối đa [maxExpanded].
 /// Trước đây: tối đa [max] app. App chưa cài nút [installLabel] (mở Google Play),
 /// app đã cài (khi [showInstalled]) nút [openLabel] (mở app). [ids] = chỉ các app này. Rỗng → không chiếm chỗ.
@@ -95,7 +107,40 @@ class MoreAppsSection extends StatefulWidget {
     this.maxExpanded = 12,
     this.moreLabel = 'Xem thêm %d ứng dụng',
     this.lessLabel = 'Thu gọn',
+    this.layout = XPromoLayout.carousel,
+    this.cardWidth = 168,
+    this.showCategories = true,
+    this.showSeeAll = true,
+    this.seeAllLabel = 'Xem tất cả',
+    this.allLabel = 'Tất cả',
+    this.installedLabel = 'Đã cài',
+    this.categoryLabels = defaultCategoryLabels,
   });
+
+  final XPromoLayout layout;
+  final double cardWidth;
+
+  /// Carousel: hàng chip lọc theo danh mục (tự ẩn khi chỉ có 1 danh mục hoặc khi truyền [ids]).
+  final bool showCategories;
+
+  /// Carousel: nút [seeAllLabel] mở bảng danh sách đầy đủ.
+  final bool showSeeAll;
+  final String seeAllLabel;
+  final String allLabel;
+
+  /// Carousel: nhãn nhỏ trên thẻ app đã cài.
+  final String installedLabel;
+
+  /// Carousel: tên chip theo mã danh mục ([XPromoPicker.categories]).
+  final Map<String, String> categoryLabels;
+
+  static const Map<String, String> defaultCategoryLabels = {
+    'games': 'Giải trí',
+    'education': 'Học tập',
+    'spiritual': 'Tâm linh',
+    'utilities': 'Tiện ích',
+    'health': 'Sức khỏe',
+  };
 
   final bool expandable;
   final int maxExpanded;
@@ -151,6 +196,18 @@ class _MoreAppsSectionState extends State<MoreAppsSection> {
     final (first, rest) = ids != null
         ? (all.take(widget.max).toList(), all.skip(widget.max).toList())
         : XPromoPicker.splitForList(all, x.config.hostGroups, widget.max);
+    if (widget.layout == XPromoLayout.carousel) {
+      // Giữ đủ danh sách (cho "Xem tất cả" và chip); mỗi danh mục chỉ hiện tối đa [maxExpanded] thẻ.
+      final (f, r) = ids != null ? (all, <PromoApp>[]) : XPromoPicker.splitForList(all, x.config.hostGroups, widget.maxExpanded);
+      final installed = await x.installedIds();
+      if (!mounted) return;
+      setState(() {
+        _apps = [...f, ...r];
+        _more = const [];
+        _installed = installed;
+      });
+      return;
+    }
     final apps = first;
     final more = widget.expandable ? rest.take(widget.maxExpanded > first.length ? widget.maxExpanded - first.length : 0).toList() : <PromoApp>[];
     final installed = await x.installedIds();
@@ -166,10 +223,265 @@ class _MoreAppsSectionState extends State<MoreAppsSection> {
     }
   }
 
+  final Set<String> _seen = {};
+  String _picked = XPromoPicker.all;
+
+  List<String> get _cats {
+    final x = _xpromo;
+    if (x == null || widget.ids != null || !widget.showCategories) return const [];
+    final c = XPromoPicker.categoriesOf(_apps, x.config.hostGroups);
+    return c.length >= 2 ? c : const [];
+  }
+
+  static IconData _categoryIcon(String key) => switch (key) {
+        XPromoPicker.all => Icons.grid_view_rounded,
+        'games' => Icons.extension_rounded,
+        'education' => Icons.school_rounded,
+        'spiritual' => Icons.auto_awesome,
+        'utilities' => Icons.settings_rounded,
+        'health' => Icons.favorite_rounded,
+        _ => Icons.circle,
+      };
+
+  void _seenApps(XPromo x, List<PromoApp> apps) {
+    final fresh = apps.where((a) => _seen.add(a.id)).toList();
+    if (fresh.isNotEmpty) x.onItemsSeen(fresh);
+  }
+
+  // Nền là ảnh sáng cố định → chữ/thẻ dùng màu sáng cố định (kể cả theme tối) để luôn đọc rõ.
+  static const Color _ink = Color(0xFF1B1B1F);
+  static const Color _muted = Color(0xFF5F6368);
+
+  Widget _carousel(BuildContext context, XPromo x) {
+    final s = widget.style;
+    final accent = s.accent(context);
+    final scheme = Theme.of(context).colorScheme;
+    final cats = _cats;
+    final category = cats.contains(_picked) ? _picked : XPromoPicker.all;
+    final apps = _apps.where((a) => XPromoPicker.inCategory(a, category)).take(widget.maxExpanded).toList();
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    return Padding(
+      padding: widget.padding,
+      child: Container(
+        // Ảnh nền phủ kín khung và cắt phần dư (BoxFit.cover, cắt theo bo góc): giữ đúng tỉ lệ, không kéo giãn,
+        // không chừa khoảng trống.
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          color: const Color(0xFFCFE2FB),
+          image: const DecorationImage(
+            image: AssetImage('packages/xpromo/assets/xpromo_bg.jpg'),
+            fit: BoxFit.cover,
+          ),
+        ),
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(left: 16, right: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: widget.titleStyle ?? const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: _ink),
+                    ),
+                  ),
+                  if (widget.showSeeAll)
+                    InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () => _openSheet(context, x),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(widget.seeAllLabel, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: accent)),
+                            Icon(Icons.chevron_right_rounded, size: 20, color: accent),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (cats.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: [
+                      for (final key in [XPromoPicker.all, ...cats])
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: _chip(context, x, key, key == category, accent, scheme),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: SizedBox(
+                // Các thẻ cao bằng nhau: padding + icon 64 + nút 40 + tên + 2 dòng mô tả, theo cỡ chữ hệ thống.
+                height: 32 + 64 + 14 + 10 + 40 + (22 + 2 + 34) * textScale + 4,
+                child: ListView.separated(
+                  key: ValueKey(category),
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: apps.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 12),
+                  itemBuilder: (context, i) {
+                    final app = apps[i];
+                    if (_seen.add(app.id)) {
+                      if (!_logged) {
+                        _logged = true;
+                        x.onListShown([app], widget.placement);
+                      } else {
+                        x.onItemsSeen([app]);
+                      }
+                    }
+                    return _card(context, x, app);
+                  },
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _chip(BuildContext context, XPromo x, String key, bool selected, Color accent, ColorScheme scheme) {
+    final fg = selected ? widget.style.onAccent(context) : _ink;
+    return Material(
+      color: selected ? accent : Colors.white,
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: selected
+            ? null
+            : () {
+                setState(() => _picked = key);
+                x.logFilter(key, widget.placement);
+              },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(_categoryIcon(key), size: 18, color: selected ? fg : _muted),
+              const SizedBox(width: 6),
+              Text(
+                key == XPromoPicker.all ? widget.allLabel : (widget.categoryLabels[key] ?? key),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: fg),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context, XPromo x, PromoApp app) {
+    final s = widget.style;
+    final accent = s.accent(context);
+    final installed = _installed.contains(app.id);
+    return SizedBox(
+      width: widget.cardWidth,
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => x.open(app, widget.placement),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                XPromoIcon(app: app, size: 64),
+                const SizedBox(height: 14),
+                Text(
+                  app.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _ink),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  app.tagline,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12.5, color: _muted, height: 1.35),
+                ),
+                const Spacer(),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        installed ? widget.installedLabel : '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: _muted),
+                      ),
+                    ),
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: accent.withAlpha(26)),
+                      child: Icon(Icons.arrow_forward_rounded, size: 22, color: accent),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openSheet(BuildContext context, XPromo x) {
+    _seenApps(x, _apps);
+    x.logSeeAll(_apps.length, widget.placement);
+    final s = widget.style;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(widget.title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: s.text(context))),
+            ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(20, 0, 12, 24),
+                children: [for (final app in _apps) _row(context, x, app)],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final x = _xpromo;
     if (x == null || _apps.isEmpty) return const SizedBox.shrink();
+    if (widget.layout == XPromoLayout.carousel) return _carousel(context, x);
     final s = widget.style;
     return Padding(
       padding: widget.padding,

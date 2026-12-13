@@ -39,6 +39,7 @@ const XPromoCard(placement: 'result_done')
 Đổi màu qua `XPromoStyle(cardColor: ..., accentColor: ...)`.
 
 ## Thay đổi
+- 1.2.0 – **`MoreAppsSection` mặc định là carousel** (`layout: XPromoLayout.carousel`): nền ảnh `assets/xpromo_bg.jpg` (phủ kín và cắt phần dư – `BoxFit.cover`, không kéo giãn; chữ & thẻ luôn màu sáng); tiêu đề + **"Xem tất cả ›"** (`seeAllLabel`, mở bảng danh sách đầy đủ, event `xpromo_see_all`); **chip lọc theo danh mục** Tất cả / Giải trí / Học tập / Tâm linh / Tiện ích / Sức khỏe (`allLabel`, `categoryLabels`, `XPromoPicker.categories`; chỉ hiện danh mục có app, danh mục của app nguồn lên đầu, ẩn khi chỉ có 1 danh mục; event `xpromo_filter`); thẻ cuộn ngang có icon 64, tên, mô tả 2 dòng, nút mũi tên tròn (`installedLabel` cho app đã cài). Lượt hiện chỉ tính khi thẻ được lướt tới. Danh sách dọc như cũ: `layout: XPromoLayout.list`.
 - 1.1.1 – **Lọc theo nền tảng**: `android.enabled` / `ios.enabled` trong feed ghi đè `enabled` trên nền tảng tương ứng (`PromoApp.enabledOn`, `XPromoPicker.rank(platform: …)`). App chỉ có iOS (Truyện Cổ Tích, IQ Lab) không hiện trên Android; app chỉ có Android ghi `"ios": {"enabled": false}`. Thêm Từ Điển Trung Việt (`com.huanhuynh.tudientrung`) và Tiến Lên & Poker (`com.huanhuynh.danhbai`): `<queries>`, icon, danh sách đóng gói sẵn.
 - 1.0.11 – Thêm Đèn Lồng – Lantern Queens (`com.huanhuynh.lanternqueens`, nhóm `games` + `fun`): `<queries>`, icon, danh sách đóng gói sẵn.
 - 1.0.10 – Thêm Giải Cube 3x3 (`com.huanhuynh.cubesolver`, nhóm `games` + `education`): `<queries>`, icon, danh sách đóng gói sẵn.

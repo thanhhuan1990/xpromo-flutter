@@ -391,6 +391,22 @@ class XPromo {
     _analytics('xpromo_list_view', {'placement': placement, 'count': apps.length, 'source': config.selfPackage});
   }
 
+  /// Carousel: tính lượt hiện cho thẻ vừa lướt tới (không gửi analytics).
+  void onItemsSeen(List<PromoApp> apps) {
+    final installed = _installedCache ?? const <String>{};
+    for (final a in apps) {
+      if (!installed.contains(a.id)) _countView(a.id);
+    }
+  }
+
+  /// Carousel: user chọn chip danh mục.
+  void logFilter(String category, String placement) =>
+      _analytics('xpromo_filter', {'placement': placement, 'category': category, 'source': config.selfPackage});
+
+  /// Carousel: user bấm "Xem tất cả".
+  void logSeeAll(int count, String placement) =>
+      _analytics('xpromo_see_all', {'placement': placement, 'count': count, 'source': config.selfPackage});
+
   /// User bấm ✕ → ẩn app đó `hideDays` ngày.
   void dismiss(PromoApp app, String placement) {
     _put('$_kHide${app.id}', _now + config.hideDays * _dayMs);

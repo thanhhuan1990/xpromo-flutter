@@ -83,6 +83,18 @@ void main() {
     expect(ios, isNot(contains('com.huanhuynh.tudientrung')));
   });
 
+  test('danh mục chip: chỉ danh mục có app, danh mục của app nguồn lên đầu', () {
+    const apps = [
+      PromoApp(id: 'lich', name: 'lich', groups: ['spiritual', 'daily']),
+      PromoApp(id: 'covay', name: 'covay', groups: ['games', 'education']),
+      PromoApp(id: 'spin', name: 'spin', groups: ['fun']),
+    ];
+    expect(XPromoPicker.categoriesOf(apps, const ['games']), ['games', 'education', 'spiritual', 'utilities']);
+    expect(XPromoPicker.categoriesOf(apps, const ['spiritual']), ['spiritual', 'games', 'education', 'utilities']);
+    expect(apps.where((a) => XPromoPicker.inCategory(a, 'games')).map((a) => a.id).toList(), ['covay', 'spin']);
+    expect(apps.where((a) => XPromoPicker.inCategory(a, XPromoPicker.all)).length, 3);
+  });
+
   test('includeInstalled giữ app đã cài (kể cả đang tắt), xếp sau', () {
     final f = PromoFeed(apps: const [
       PromoApp(id: 'a', name: 'a', groups: ['spiritual'], priority: 10),
