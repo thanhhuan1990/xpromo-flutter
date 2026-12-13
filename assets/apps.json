@@ -1,7 +1,107 @@
 {
   "schemaVersion": 1,
-  "version": "2026.12.13.1",
+  "version": "2026.12.13.2",
   "developer": "HuanHuynh",
+  "categories": [
+    {
+      "id": "games",
+      "name": "Giải trí",
+      "icon": "puzzle",
+      "groups": [
+        "games",
+        "fun"
+      ],
+      "i18n": {
+        "en": {
+          "name": "Games"
+        },
+        "zh": {
+          "name": "游戏"
+        },
+        "ja": {
+          "name": "ゲーム"
+        }
+      }
+    },
+    {
+      "id": "education",
+      "name": "Học tập",
+      "icon": "school",
+      "groups": [
+        "education"
+      ],
+      "i18n": {
+        "en": {
+          "name": "Learning"
+        },
+        "zh": {
+          "name": "学习"
+        },
+        "ja": {
+          "name": "学習"
+        }
+      }
+    },
+    {
+      "id": "spiritual",
+      "name": "Tâm linh",
+      "icon": "star",
+      "groups": [
+        "spiritual"
+      ],
+      "i18n": {
+        "en": {
+          "name": "Astrology"
+        },
+        "zh": {
+          "name": "命理"
+        },
+        "ja": {
+          "name": "占い"
+        }
+      }
+    },
+    {
+      "id": "utilities",
+      "name": "Tiện ích",
+      "icon": "settings",
+      "groups": [
+        "daily",
+        "household",
+        "finance"
+      ],
+      "i18n": {
+        "en": {
+          "name": "Utilities"
+        },
+        "zh": {
+          "name": "工具"
+        },
+        "ja": {
+          "name": "ツール"
+        }
+      }
+    },
+    {
+      "id": "health",
+      "name": "Sức khỏe",
+      "icon": "heart",
+      "groups": [
+        "health"
+      ],
+      "i18n": {
+        "en": {
+          "name": "Health"
+        },
+        "zh": {
+          "name": "健康"
+        },
+        "ja": {
+          "name": "健康"
+        }
+      }
+    }
+  ],
   "apps": [
     {
       "id": "com.huanhuynh.lichvannien",

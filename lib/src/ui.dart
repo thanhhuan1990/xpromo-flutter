@@ -114,7 +114,7 @@ class MoreAppsSection extends StatefulWidget {
     this.seeAllLabel = 'Xem tất cả',
     this.allLabel = 'Tất cả',
     this.installedLabel = 'Đã cài',
-    this.categoryLabels = defaultCategoryLabels,
+    this.categoryLabels = const {},
   });
 
   final XPromoLayout layout;
@@ -131,16 +131,9 @@ class MoreAppsSection extends StatefulWidget {
   /// Carousel: nhãn nhỏ trên thẻ app đã cài.
   final String installedLabel;
 
-  /// Carousel: tên chip theo mã danh mục ([XPromoPicker.categories]).
+  /// Carousel: đặt lại tên chip theo id danh mục (ghi đè tên trong feed). Rỗng = dùng tên trong feed theo ngôn ngữ app.
   final Map<String, String> categoryLabels;
 
-  static const Map<String, String> defaultCategoryLabels = {
-    'games': 'Giải trí',
-    'education': 'Học tập',
-    'spiritual': 'Tâm linh',
-    'utilities': 'Tiện ích',
-    'health': 'Sức khỏe',
-  };
 
   final bool expandable;
   final int maxExpanded;
@@ -226,21 +219,20 @@ class _MoreAppsSectionState extends State<MoreAppsSection> {
   final Set<String> _seen = {};
   String _picked = XPromoPicker.all;
 
-  List<String> get _cats {
+  List<PromoCategory> get _cats {
     final x = _xpromo;
     if (x == null || widget.ids != null || !widget.showCategories) return const [];
-    final c = XPromoPicker.categoriesOf(_apps, x.config.hostGroups);
+    final c = XPromoPicker.categoriesOf(_apps, x.config.hostGroups, x.feed.value.categoriesOrDefault);
     return c.length >= 2 ? c : const [];
   }
 
-  static IconData _categoryIcon(String key) => switch (key) {
-        XPromoPicker.all => Icons.grid_view_rounded,
-        'games' => Icons.extension_rounded,
-        'education' => Icons.school_rounded,
-        'spiritual' => Icons.auto_awesome,
-        'utilities' => Icons.settings_rounded,
-        'health' => Icons.favorite_rounded,
-        _ => Icons.circle,
+  static IconData _categoryIcon(String icon) => switch (icon) {
+        'grid' || XPromoPicker.all => Icons.grid_view_rounded,
+        'puzzle' || 'games' => Icons.extension_rounded,
+        'school' || 'education' => Icons.school_rounded,
+        'settings' || 'utilities' => Icons.settings_rounded,
+        'heart' || 'health' => Icons.favorite_rounded,
+        _ => Icons.auto_awesome,
       };
 
   void _seenApps(XPromo x, List<PromoApp> apps) {
@@ -255,9 +247,12 @@ class _MoreAppsSectionState extends State<MoreAppsSection> {
   Widget _carousel(BuildContext context, XPromo x) {
     final s = widget.style;
     final accent = s.accent(context);
-    final scheme = Theme.of(context).colorScheme;
     final cats = _cats;
-    final category = cats.contains(_picked) ? _picked : XPromoPicker.all;
+    PromoCategory? category; // null = "Tất cả"
+    for (final c in cats) {
+      if (c.id == _picked) category = c;
+    }
+    final lang = x.currentLang();
     final apps = _apps.where((a) => XPromoPicker.inCategory(a, category)).take(widget.maxExpanded).toList();
     final textScale = MediaQuery.textScalerOf(context).scale(1);
     return Padding(
@@ -315,10 +310,10 @@ class _MoreAppsSectionState extends State<MoreAppsSection> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Row(
                     children: [
-                      for (final key in [XPromoPicker.all, ...cats])
+                      for (final cat in <PromoCategory?>[null, ...cats])
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
-                          child: _chip(context, x, key, key == category, accent, scheme),
+                          child: _chip(context, x, cat, cat?.id == category?.id, accent, lang),
                         ),
                     ],
                   ),
@@ -330,7 +325,7 @@ class _MoreAppsSectionState extends State<MoreAppsSection> {
                 // Các thẻ cao bằng nhau: padding + icon 64 + nút 40 + tên + 2 dòng mô tả, theo cỡ chữ hệ thống.
                 height: 32 + 64 + 14 + 10 + 40 + (22 + 2 + 34) * textScale + 4,
                 child: ListView.separated(
-                  key: ValueKey(category),
+                  key: ValueKey(category?.id),
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   itemCount: apps.length,
@@ -356,7 +351,8 @@ class _MoreAppsSectionState extends State<MoreAppsSection> {
     );
   }
 
-  Widget _chip(BuildContext context, XPromo x, String key, bool selected, Color accent, ColorScheme scheme) {
+  Widget _chip(BuildContext context, XPromo x, PromoCategory? cat, bool selected, Color accent, String lang) {
+    final key = cat?.id ?? XPromoPicker.all;
     final fg = selected ? widget.style.onAccent(context) : _ink;
     return Material(
       color: selected ? accent : Colors.white,
@@ -374,10 +370,10 @@ class _MoreAppsSectionState extends State<MoreAppsSection> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(_categoryIcon(key), size: 18, color: selected ? fg : _muted),
+              Icon(_categoryIcon(cat?.icon ?? key), size: 18, color: selected ? fg : _muted),
               const SizedBox(width: 6),
               Text(
-                key == XPromoPicker.all ? widget.allLabel : (widget.categoryLabels[key] ?? key),
+                cat == null ? widget.allLabel : (widget.categoryLabels[key] ?? cat.nameIn(lang)),
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: fg),
               ),
             ],

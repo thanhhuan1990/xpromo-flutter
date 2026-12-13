@@ -89,10 +89,25 @@ void main() {
       PromoApp(id: 'covay', name: 'covay', groups: ['games', 'education']),
       PromoApp(id: 'spin', name: 'spin', groups: ['fun']),
     ];
-    expect(XPromoPicker.categoriesOf(apps, const ['games']), ['games', 'education', 'spiritual', 'utilities']);
-    expect(XPromoPicker.categoriesOf(apps, const ['spiritual']), ['spiritual', 'games', 'education', 'utilities']);
-    expect(apps.where((a) => XPromoPicker.inCategory(a, 'games')).map((a) => a.id).toList(), ['covay', 'spin']);
-    expect(apps.where((a) => XPromoPicker.inCategory(a, XPromoPicker.all)).length, 3);
+    List<String> ids(String host) => XPromoPicker.categoriesOf(apps, [host]).map((c) => c.id).toList();
+    expect(ids('games'), ['games', 'education', 'spiritual', 'utilities']);
+    expect(ids('spiritual'), ['spiritual', 'games', 'education', 'utilities']);
+    final games = defaultCategories.firstWhere((c) => c.id == 'games');
+    expect(apps.where((a) => XPromoPicker.inCategory(a, games)).map((a) => a.id).toList(), ['covay', 'spin']);
+    expect(apps.where((a) => XPromoPicker.inCategory(a, null)).length, 3);
+  });
+
+  test('danh mục lấy từ feed; thiếu thì dùng mặc định', () {
+    final f = PromoFeed.tryParse('''
+      {"apps":[{"id":"a","name":"A","groups":["games"]},{"id":"b","name":"B","groups":["kids"]}],
+       "categories":[{"id":"kids","name":"Cho bé","groups":["kids"],"icon":"heart","i18n":{"en":{"name":"Kids"}}},
+                     {"id":"play","name":"Chơi","groups":["games"]}]}
+    ''')!;
+    final cats = XPromoPicker.categoriesOf(f.apps, const [], f.categoriesOrDefault);
+    expect(cats.map((c) => c.id).toList(), ['kids', 'play']);
+    expect(cats[0].nameIn('en'), 'Kids');
+    expect(cats[1].nameIn('en'), 'Chơi');
+    expect(PromoFeed(apps: f.apps).categoriesOrDefault, same(defaultCategories));
   });
 
   test('includeInstalled giữ app đã cài (kể cả đang tắt), xếp sau', () {

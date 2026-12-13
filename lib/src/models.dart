@@ -145,12 +145,24 @@ class PromoStats {
 
 /// Toàn bộ danh sách (apps.json).
 class PromoFeed {
-  const PromoFeed({this.schemaVersion = 1, this.version = '', this.developer = '', this.apps = const []});
+  const PromoFeed({
+    this.schemaVersion = 1,
+    this.version = '',
+    this.developer = '',
+    this.apps = const [],
+    this.categories = const [],
+  });
 
   final int schemaVersion;
   final String version;
   final String developer;
   final List<PromoApp> apps;
+
+  /// Danh mục cho hàng chip của carousel (tuỳ chọn, theo thứ tự hiển thị). Rỗng → [defaultCategories].
+  final List<PromoCategory> categories;
+
+  /// Danh mục dùng cho chip: của feed nếu có, ngược lại bộ mặc định.
+  List<PromoCategory> get categoriesOrDefault => categories.isEmpty ? defaultCategories : categories;
 
   factory PromoFeed.fromJson(Map<String, dynamic> json) => PromoFeed(
         schemaVersion: (json['schemaVersion'] as num?)?.toInt() ?? 1,
@@ -167,6 +179,17 @@ class PromoFeed {
             })
             .whereType<PromoApp>()
             .toList(),
+        categories: ((json['categories'] as List?) ?? const [])
+            .whereType<Map>()
+            .map((e) {
+              try {
+                return PromoCategory.fromJson(Map<String, dynamic>.from(e));
+              } catch (_) {
+                return null;
+              }
+            })
+            .whereType<PromoCategory>()
+            .toList(),
       );
 
   /// Trả null nếu chuỗi hỏng hoặc không có app nào.
@@ -182,3 +205,51 @@ class PromoFeed {
     }
   }
 }
+
+/// Một danh mục (chip lọc) trong feed: `{"id": "games", "name": "Giải trí", "icon": "puzzle", "groups": ["games", "fun"],
+/// "i18n": {"en": {"name": "Games"}}}`. App thuộc danh mục khi có ít nhất một nhóm trong [groups].
+/// [icon]: grid, puzzle, school, star, settings, heart (thiếu/lạ → star).
+class PromoCategory {
+  const PromoCategory({required this.id, this.name = '', this.groups = const [], this.icon, this.names = const {}});
+
+  final String id;
+  final String name;
+  final List<String> groups;
+  final String? icon;
+
+  /// Tên theo ngôn ngữ (đọc từ `i18n.<lang>.name`).
+  final Map<String, String> names;
+
+  String nameIn(String lang) {
+    final n = names[lang];
+    if (n != null && n.trim().isNotEmpty) return n;
+    return name.isEmpty ? id : name;
+  }
+
+  factory PromoCategory.fromJson(Map<String, dynamic> json) {
+    final names = <String, String>{};
+    final i18n = json['i18n'];
+    if (i18n is Map) {
+      i18n.forEach((k, v) {
+        if (k is String && v is Map && v['name'] is String) names[k] = v['name'] as String;
+      });
+    }
+    return PromoCategory(
+      id: json['id'] as String,
+      name: (json['name'] as String?) ?? '',
+      groups: json['groups'] is List ? (json['groups'] as List).whereType<String>().toList() : const [],
+      icon: json['icon'] as String?,
+      names: names,
+    );
+  }
+}
+
+/// Danh mục mặc định khi feed chưa có `categories`.
+const List<PromoCategory> defaultCategories = [
+  PromoCategory(id: 'games', name: 'Giải trí', groups: ['games', 'fun'], icon: 'puzzle', names: {'en': 'Games', 'zh': '游戏', 'ja': 'ゲーム'}),
+  PromoCategory(id: 'education', name: 'Học tập', groups: ['education'], icon: 'school', names: {'en': 'Learning', 'zh': '学习', 'ja': '学習'}),
+  PromoCategory(id: 'spiritual', name: 'Tâm linh', groups: ['spiritual'], icon: 'star', names: {'en': 'Astrology', 'zh': '命理', 'ja': '占い'}),
+  PromoCategory(
+      id: 'utilities', name: 'Tiện ích', groups: ['daily', 'household', 'finance'], icon: 'settings', names: {'en': 'Utilities', 'zh': '工具', 'ja': 'ツール'}),
+  PromoCategory(id: 'health', name: 'Sức khỏe', groups: ['health'], icon: 'heart', names: {'en': 'Health', 'zh': '健康', 'ja': '健康'}),
+];
