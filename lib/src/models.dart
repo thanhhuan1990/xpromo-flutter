@@ -15,7 +15,16 @@ class PromoApp {
     this.languages = const [],
     this.ios,
     this.android,
+    this.i18n = const {},
   });
+
+  /// Bản dịch tên/mô tả theo mã ngôn ngữ (en, zh, ja…). Thiếu thì dùng name/tagline gốc (tiếng Việt).
+  final Map<String, PromoText> i18n;
+
+  /// Tên theo [lang]; thiếu bản dịch thì ngôn ngữ khác tiếng Việt dùng bản tiếng Anh, cuối cùng là [name].
+  String nameIn(String lang) => localized(i18n.map((k, v) => MapEntry(k, v.name)), lang) ?? name;
+
+  String taglineIn(String lang) => localized(i18n.map((k, v) => MapEntry(k, v.tagline)), lang) ?? tagline;
 
   /// Package name trên Google Play (khoá chung giữa Android và iOS).
   final String id;
@@ -89,10 +98,85 @@ class PromoApp {
         languages: _strings(json['languages']),
         ios: PromoIOS.fromJson(json['ios']),
         android: PromoPlatform.fromJson(json['android']),
+        i18n: PromoText.mapFromJson(json['i18n']),
       );
 
   static List<String> _strings(Object? value) =>
       value is List ? value.whereType<String>().toList() : const <String>[];
+}
+
+/// Bản dịch của [lang]; thiếu thì (với ngôn ngữ khác tiếng Việt) bản tiếng Anh; vẫn thiếu → null (dùng tiếng Việt).
+String? localized(Map<String, String?> byLang, String lang) {
+  String? get(String l) {
+    final v = byLang[l];
+    return (v != null && v.trim().isNotEmpty) ? v : null;
+  }
+
+  return get(lang) ?? (lang == 'vi' ? null : get('en'));
+}
+
+/// Tên/mô tả đã dịch của một app (`i18n.<lang>` trong apps.json).
+class PromoText {
+  const PromoText({this.name, this.tagline});
+
+  final String? name;
+  final String? tagline;
+
+  static Map<String, PromoText> mapFromJson(Object? json) {
+    if (json is! Map) return const {};
+    return {
+      for (final e in json.entries)
+        if (e.key is String && e.value is Map)
+          e.key as String: PromoText(
+            name: (e.value as Map)['name'] is String ? (e.value as Map)['name'] as String : null,
+            tagline: (e.value as Map)['tagline'] is String ? (e.value as Map)['tagline'] as String : null,
+          ),
+    };
+  }
+}
+
+/// Chữ cố định của giao diện XPromo theo ngôn ngữ (vi, en, zh, ja; ngôn ngữ khác dùng tiếng Anh).
+class XPromoTexts {
+  const XPromoTexts({
+    required this.moreApps,
+    required this.sameDeveloper,
+    required this.open,
+    required this.install,
+    required this.view,
+    required this.showMore,
+    required this.showLess,
+    required this.seeAll,
+    required this.all,
+    required this.installed,
+  });
+
+  final String moreApps;
+  final String sameDeveloper;
+  final String open;
+  final String install;
+  final String view;
+
+  /// `%d` = số app còn lại.
+  final String showMore;
+  final String showLess;
+  final String seeAll;
+  final String all;
+  final String installed;
+
+  static const vi = XPromoTexts(
+      moreApps: 'Ứng dụng khác của chúng tôi', sameDeveloper: 'Ứng dụng cùng nhà phát triển', open: 'Mở', install: 'Cài',
+      view: 'Xem', showMore: 'Xem thêm %d ứng dụng', showLess: 'Thu gọn', seeAll: 'Xem tất cả', all: 'Tất cả', installed: 'Đã cài');
+  static const en = XPromoTexts(
+      moreApps: 'More apps from us', sameDeveloper: 'From the same developer', open: 'Open', install: 'Get',
+      view: 'View', showMore: 'See %d more apps', showLess: 'Show less', seeAll: 'See all', all: 'All', installed: 'Installed');
+  static const zh = XPromoTexts(
+      moreApps: '我们的其他应用', sameDeveloper: '同一开发者的应用', open: '打开', install: '安装',
+      view: '查看', showMore: '查看另外 %d 个应用', showLess: '收起', seeAll: '查看全部', all: '全部', installed: '已安装');
+  static const ja = XPromoTexts(
+      moreApps: 'ほかのアプリ', sameDeveloper: '同じ開発者のアプリ', open: '開く', install: '入手',
+      view: '見る', showMore: 'ほかのアプリをさらに %d 件見る', showLess: '閉じる', seeAll: 'すべて見る', all: 'すべて', installed: 'インストール済み');
+
+  static XPromoTexts of(String lang) => switch (lang) { 'vi' => vi, 'zh' => zh, 'ja' => ja, _ => en };
 }
 
 /// Nền tảng đang chạy, dùng để lọc app theo `android.enabled` / `ios.enabled`.
@@ -220,11 +304,7 @@ class PromoCategory {
   /// Tên theo ngôn ngữ (đọc từ `i18n.<lang>.name`).
   final Map<String, String> names;
 
-  String nameIn(String lang) {
-    final n = names[lang];
-    if (n != null && n.trim().isNotEmpty) return n;
-    return name.isEmpty ? id : name;
-  }
+  String nameIn(String lang) => localized(names, lang) ?? (name.isEmpty ? id : name);
 
   factory PromoCategory.fromJson(Map<String, dynamic> json) {
     final names = <String, String>{};

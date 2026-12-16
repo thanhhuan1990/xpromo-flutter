@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "2026.12.13.2",
+  "version": "2026.12.14.1",
   "developer": "HuanHuynh",
   "categories": [
     {
@@ -595,7 +595,7 @@
       "name": "Cờ Tỷ Phú",
       "tagline": "Lắc xí ngầu, mua đất, xây khách sạn – đấu 3 máy, chơi offline",
       "emoji": "🎲",
-      "icon": "https://thanhhuan1990.github.io/xpromo/icons/com.huanhuynh.cotyphu.png?v=2",
+      "icon": "https://thanhhuan1990.github.io/xpromo/icons/com.huanhuynh.cotyphu.png?v=3",
       "groups": [
         "games",
         "fun"
@@ -793,46 +793,6 @@
       }
     },
     {
-      "id": "com.huanhuynh.danhbai",
-      "name": "Tiến Lên & Poker",
-      "tagline": "Tiến Lên Miền Nam, Poker Texas Hold'em offline với máy",
-      "emoji": "🃏",
-      "icon": "https://thanhhuan1990.github.io/xpromo/icons/com.huanhuynh.danhbai.png",
-      "groups": [
-        "games",
-        "fun"
-      ],
-      "priority": 85,
-      "enabled": false,
-      "i18n": {
-        "en": {
-          "name": "Tien Len & Poker",
-          "tagline": "Tien Len (Thirteen) & Texas Hold'em offline vs bots"
-        },
-        "zh": {
-          "name": "越南斗地主 & 扑克",
-          "tagline": "越南Tiến Lên与德州扑克，离线对战电脑"
-        },
-        "ja": {
-          "name": "ティエンレン & ポーカー",
-          "tagline": "ティエンレンとテキサスホールデム、オフラインでCPU対戦"
-        }
-      },
-      "languages": [
-        "vi",
-        "en",
-        "zh",
-        "th",
-        "id",
-        "es",
-        "pt"
-      ],
-      "ios": {
-        "bundleId": "com.huanhuynh.danhbai",
-        "enabled": true
-      }
-    },
-    {
       "id": "com.huanhuynh.tudientrung",
       "name": "Từ Điển Trung Việt",
       "tagline": "Tra Hán tự, pinyin, Hán Việt offline – học từ HSK mỗi ngày",
@@ -870,7 +830,7 @@
       "name": "Truyện Cổ Tích: Bé Nghe Kể",
       "tagline": "Giọng Mẹ, Bố, Bà kể truyện mỗi tối, tranh động từng trang",
       "emoji": "📖",
-      "icon": "https://thanhhuan1990.github.io/xpromo/icons/com.huanhuynh.truyencotich.png",
+      "icon": "https://thanhhuan1990.github.io/xpromo/icons/com.huanhuynh.truyencotich.png?v=2",
       "groups": [
         "education",
         "fun",

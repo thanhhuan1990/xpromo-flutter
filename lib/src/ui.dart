@@ -94,9 +94,9 @@ class MoreAppsSection extends StatefulWidget {
   const MoreAppsSection({
     super.key,
     this.placement = 'settings',
-    this.title = 'Ứng dụng khác của chúng tôi',
-    this.installLabel = 'Cài',
-    this.openLabel = 'Mở',
+    this.title,
+    this.installLabel,
+    this.openLabel,
     this.max = 4,
     this.ids,
     this.showInstalled = false,
@@ -105,15 +105,15 @@ class MoreAppsSection extends StatefulWidget {
     this.padding = EdgeInsets.zero,
     this.expandable = true,
     this.maxExpanded = 12,
-    this.moreLabel = 'Xem thêm %d ứng dụng',
-    this.lessLabel = 'Thu gọn',
+    this.moreLabel,
+    this.lessLabel,
     this.layout = XPromoLayout.carousel,
     this.cardWidth = 168,
     this.showCategories = true,
     this.showSeeAll = true,
-    this.seeAllLabel = 'Xem tất cả',
-    this.allLabel = 'Tất cả',
-    this.installedLabel = 'Đã cài',
+    this.seeAllLabel,
+    this.allLabel,
+    this.installedLabel,
     this.categoryLabels = const {},
   });
 
@@ -125,11 +125,11 @@ class MoreAppsSection extends StatefulWidget {
 
   /// Carousel: nút [seeAllLabel] mở bảng danh sách đầy đủ.
   final bool showSeeAll;
-  final String seeAllLabel;
-  final String allLabel;
+  final String? seeAllLabel;
+  final String? allLabel;
 
   /// Carousel: nhãn nhỏ trên thẻ app đã cài.
-  final String installedLabel;
+  final String? installedLabel;
 
   /// Carousel: đặt lại tên chip theo id danh mục (ghi đè tên trong feed). Rỗng = dùng tên trong feed theo ngôn ngữ app.
   final Map<String, String> categoryLabels;
@@ -137,12 +137,13 @@ class MoreAppsSection extends StatefulWidget {
 
   final bool expandable;
   final int maxExpanded;
-  final String moreLabel;
-  final String lessLabel;
+  final String? moreLabel;
+  final String? lessLabel;
   final String placement;
-  final String title;
-  final String installLabel;
-  final String openLabel;
+  /// null = chữ có sẵn theo ngôn ngữ app ([XPromoTexts]). Tương tự với các nhãn bên dưới.
+  final String? title;
+  final String? installLabel;
+  final String? openLabel;
   final int max;
   final List<String>? ids;
   final bool showInstalled;
@@ -155,6 +156,10 @@ class MoreAppsSection extends StatefulWidget {
 }
 
 class _MoreAppsSectionState extends State<MoreAppsSection> {
+  String get _lang => _xpromo?.currentLang() ?? 'vi';
+  XPromoTexts get _t => XPromoTexts.of(_lang);
+  String get _title => widget.title ?? _t.moreApps;
+
   List<PromoApp> _apps = const [];
   List<PromoApp> _more = const [];
   Set<String> _installed = const {};
@@ -278,7 +283,7 @@ class _MoreAppsSectionState extends State<MoreAppsSection> {
                 children: [
                   Expanded(
                     child: Text(
-                      widget.title,
+                      _title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: widget.titleStyle ?? const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: _ink),
@@ -293,7 +298,7 @@ class _MoreAppsSectionState extends State<MoreAppsSection> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(widget.seeAllLabel, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: accent)),
+                            Text((widget.seeAllLabel ?? _t.seeAll), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: accent)),
                             Icon(Icons.chevron_right_rounded, size: 20, color: accent),
                           ],
                         ),
@@ -373,7 +378,7 @@ class _MoreAppsSectionState extends State<MoreAppsSection> {
               Icon(_categoryIcon(cat?.icon ?? key), size: 18, color: selected ? fg : _muted),
               const SizedBox(width: 6),
               Text(
-                cat == null ? widget.allLabel : (widget.categoryLabels[key] ?? cat.nameIn(lang)),
+                cat == null ? (widget.allLabel ?? _t.all) : (widget.categoryLabels[key] ?? cat.nameIn(lang)),
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: fg),
               ),
             ],
@@ -403,14 +408,14 @@ class _MoreAppsSectionState extends State<MoreAppsSection> {
                 XPromoIcon(app: app, size: 64),
                 const SizedBox(height: 14),
                 Text(
-                  app.name,
+                  app.nameIn(_lang),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _ink),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  app.tagline,
+                  app.taglineIn(_lang),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 12.5, color: _muted, height: 1.35),
@@ -420,7 +425,7 @@ class _MoreAppsSectionState extends State<MoreAppsSection> {
                   children: [
                     Expanded(
                       child: Text(
-                        installed ? widget.installedLabel : '',
+                        installed ? (widget.installedLabel ?? _t.installed) : '',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: _muted),
@@ -458,7 +463,7 @@ class _MoreAppsSectionState extends State<MoreAppsSection> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text(widget.title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: s.text(context))),
+              child: Text(_title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: s.text(context))),
             ),
             Flexible(
               child: ListView(
@@ -484,11 +489,11 @@ class _MoreAppsSectionState extends State<MoreAppsSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (widget.title.isNotEmpty)
+          if (_title.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(left: 2, bottom: 10),
               child: Text(
-                widget.title,
+                _title,
                 style: widget.titleStyle ??
                     TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: s.muted(context)),
               ),
@@ -523,7 +528,7 @@ class _MoreAppsSectionState extends State<MoreAppsSection> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            _expanded ? widget.lessLabel : widget.moreLabel.replaceAll('%d', '${_more.length}'),
+                            _expanded ? (widget.lessLabel ?? _t.showLess) : (widget.moreLabel ?? _t.showMore).replaceAll('%d', '${_more.length}'),
                             style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: s.accent(context)),
                           ),
                           const SizedBox(width: 4),
@@ -556,14 +561,14 @@ class _MoreAppsSectionState extends State<MoreAppsSection> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    app.name,
+                    app.nameIn(_lang),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: s.text(context)),
                   ),
-                  if (app.tagline.isNotEmpty)
+                  if (app.taglineIn(_lang).isNotEmpty)
                     Text(
-                      app.tagline,
+                      app.taglineIn(_lang),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 12, color: s.muted(context), height: 1.3),
@@ -575,7 +580,7 @@ class _MoreAppsSectionState extends State<MoreAppsSection> {
             TextButton(
               onPressed: () => x.open(app, widget.placement),
               style: TextButton.styleFrom(foregroundColor: s.accent(context)),
-              child: Text(_installed.contains(app.id) ? widget.openLabel : widget.installLabel),
+              child: Text(_installed.contains(app.id) ? (widget.openLabel ?? _t.open) : (widget.installLabel ?? _t.install)),
             ),
           ],
         ),
@@ -590,15 +595,16 @@ class XPromoCard extends StatefulWidget {
   const XPromoCard({
     super.key,
     required this.placement,
-    this.label = 'Ứng dụng cùng nhà phát triển',
-    this.actionLabel = 'Xem',
+    this.label,
+    this.actionLabel,
     this.style = const XPromoStyle(),
     this.padding = EdgeInsets.zero,
   });
 
   final String placement;
-  final String label;
-  final String actionLabel;
+  /// null = chữ có sẵn theo ngôn ngữ app ([XPromoTexts]).
+  final String? label;
+  final String? actionLabel;
   final XPromoStyle style;
   final EdgeInsetsGeometry padding;
 
@@ -607,6 +613,8 @@ class XPromoCard extends StatefulWidget {
 }
 
 class _XPromoCardState extends State<XPromoCard> {
+  String get _lang => XPromo.instance?.currentLang() ?? 'vi';
+  XPromoTexts get _t => XPromoTexts.of(_lang);
   PromoApp? _app;
   bool _hidden = false;
 
@@ -653,7 +661,7 @@ class _XPromoCardState extends State<XPromoCard> {
           children: [
             Row(
               children: [
-                Expanded(child: Text(widget.label, style: TextStyle(fontSize: 11, color: s.muted(context)))),
+                Expanded(child: Text(widget.label ?? _t.sameDeveloper, style: TextStyle(fontSize: 11, color: s.muted(context)))),
                 IconButton(
                   visualDensity: VisualDensity.compact,
                   icon: Icon(Icons.close, size: 18, color: s.muted(context)),
@@ -675,14 +683,14 @@ class _XPromoCardState extends State<XPromoCard> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          app.name,
+                          app.nameIn(_lang),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: s.text(context)),
                         ),
-                        if (app.tagline.isNotEmpty)
+                        if (app.taglineIn(_lang).isNotEmpty)
                           Text(
-                            app.tagline,
+                            app.taglineIn(_lang),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontSize: 12, color: s.muted(context), height: 1.3),
@@ -697,7 +705,7 @@ class _XPromoCardState extends State<XPromoCard> {
                       backgroundColor: s.accent(context),
                       foregroundColor: s.onAccent(context),
                     ),
-                    child: Text(widget.actionLabel),
+                    child: Text(widget.actionLabel ?? _t.view),
                   ),
                 ],
               ),

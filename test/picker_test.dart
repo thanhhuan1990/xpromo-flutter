@@ -110,6 +110,20 @@ void main() {
     expect(PromoFeed(apps: f.apps).categoriesOrDefault, same(defaultCategories));
   });
 
+  test('tên/mô tả theo ngôn ngữ app; thiếu bản dịch thì dùng tiếng Anh', () {
+    final f = PromoFeed.tryParse('''
+      {"apps":[{"id":"a","name":"Vòng Quay","tagline":"Quay",
+                "i18n":{"en":{"name":"Wheel","tagline":"Spin"},"zh":{"name":"转盘"}}}]}
+    ''')!;
+    final a = f.apps.single;
+    expect(a.nameIn('fr'), 'Wheel');
+    expect(a.nameIn('zh'), '转盘');
+    expect(a.taglineIn('zh'), 'Spin');
+    expect(a.nameIn('vi'), 'Vòng Quay');
+    expect(XPromoTexts.of('fr'), same(XPromoTexts.en));
+    expect(XPromoTexts.of('vi').seeAll, 'Xem tất cả');
+  });
+
   test('includeInstalled giữ app đã cài (kể cả đang tắt), xếp sau', () {
     final f = PromoFeed(apps: const [
       PromoApp(id: 'a', name: 'a', groups: ['spiritual'], priority: 10),
